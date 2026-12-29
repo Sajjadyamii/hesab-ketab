@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf4ff">
+<meta name="description" content="مدیریت آفلاین قرض‌های شخصی">
+<link rel="manifest" href="manifest.webmanifest">
+<title>حساب کتاب</title>
+<style>
+:root{--bg:#f4f8fd;--surface:#fff;--blue:#dceeff;--blue2:#b9dcff;--ink:#243449;--muted:#75859a;--line:#e4edf6;--green:#218653;--red:#c94c58;--gray:#8793a1;--shadow:0 4px 18px rgba(48,85,125,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;font-size:14px}
+header{position:sticky;top:0;z-index:5;background:rgba(234,244,255,.96);backdrop-filter:blur(8px);padding:17px 16px;text-align:center;border-bottom:1px solid var(--line)}
+header h1{font-size:21px;margin:0;font-weight:700}
+main{max-width:680px;margin:0 auto;padding:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.tab{border:1px solid var(--blue2);background:#fff;color:#45627e;border-radius:12px;padding:12px 8px;font:inherit;font-weight:700}
+.tab.active{background:var(--blue);color:#174f85;border-color:#a9d2fa}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
+form{display:grid;gap:10px}
+label{display:grid;gap:5px;color:#52677e;font-size:12px}
+input,textarea{width:100%;border:1px solid #dce7f1;border-radius:10px;background:#fbfdff;padding:11px 12px;font:inherit;color:var(--ink);outline:none}
+input:focus,textarea:focus{border-color:#83bdf2;box-shadow:0 0 0 3px #e6f3ff}
+textarea{resize:vertical;min-height:42px;max-height:76px}
+button{cursor:pointer;font:inherit}
+.primary{border:0;background:#398bd0;color:white;border-radius:11px;padding:11px 14px;font-weight:700}
+.secondary{border:1px solid #dce7f1;background:#fff;color:#52677e;border-radius:9px;padding:7px 10px;font-size:12px}
+.list-head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.list-head h2{font-size:16px;margin:0}
+.count{font-size:12px;color:var(--muted)}
+.entry{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px;box-shadow:0 2px 9px rgba(48,85,125,.04)}
+.entry.deleted{opacity:.55;background:#f4f6f8}
+.entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.amount{font-size:18px;font-weight:800;direction:ltr;text-align:right;color:#234d73}
+.person{font-weight:700;margin-top:5px}
+.meta{color:var(--muted);font-size:11px;margin-top:7px;line-height:1.8}
+.status{font-size:10px;padding:4px 7px;border-radius:20px;white-space:nowrap}
+.status.paid{background:#e5f6ed;color:var(--green)}.status.unpaid{background:#ffedef;color:var(--red)}.status.wait{background:#eef1f4;color:#687789}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.actions button{font-size:11px;padding:6px 9px;border-radius:8px;border:1px solid #e0e9f1;background:#fff;color:#536a80}
+.actions .remove{color:var(--red)}.actions .restore{color:var(--green)}
+.empty{text-align:center;color:#8a9bad;padding:24px 8px;font-size:13px}
+.notice{font-size:11px;color:#8392a3;line-height:1.8;margin:8px 2px}
+.modal-back{position:fixed;inset:0;background:#182b4080;z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
+.modal{background:white;border-radius:16px;padding:18px;width:min(100%,360px);box-shadow:0 12px 40px #10253c40}
+.modal h3{margin:0 0 8px;font-size:16px}.modal p{font-size:13px;color:#687b8f;line-height:1.8}
+.modal-actions{display:flex;gap:8px}.modal-actions button{flex:1;padding:10px;border:0;border-radius:10px;font-weight:700}
+.yes{background:#e5f6ed;color:#197547}.no{background:#ffedef;color:#bb3c49}
+.log-item{border-bottom:1px solid var(--line);padding:8px 0;font-size:12px;line-height:1.8}.log-item:last-child{border:0}
+.hidden{display:none!important}
+footer{text-align:center;color:#9aa8b7;font-size:10px;padding:12px}
+</style>
+</head>
+<body>
+<header><h1>حساب کتاب</h1></header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-kind="gave">قرض دادم</button>
+    <button class="tab" data-kind="took">قرض گرفتم</button>
+  </div>
+  <section class="panel">
+    <form id="entryForm">
+      <label>مبلغ (تومان)
+        <input id="amount" inputmode="numeric" autocomplete="off" placeholder="مثلاً 15,000,000" required>
+      </label>
+      <label>نام شخص (اختیاری)
+        <input id="person" maxlength="60" placeholder="نام شخص">
+      </label>
+      <label>توضیحات (اختیاری)
+        <textarea id="note" maxlength="180" rows="1" placeholder="توضیح کوتاه"></textarea>
+      </label>
+      <button class="primary" id="saveBtn" type="submit">ثبت قرض</button>
+      <button class="secondary hidden" id="cancelEdit" type="button">لغو ویرایش</button>
+    </form>
+  </section>
+  <div class="list-head"><h2 id="listTitle">قرض‌هایی که دادم</h2><span class="count" id="count"></span></div>
+  <section id="entries"></section>
+  <p class="notice">اطلاعات به‌صورت خودکار روی همین دستگاه ذخیره می‌شود و بدون اینترنت هم در دسترس است. پاک کردن داده‌های مرورگر یا برنامه ممکن است اطلاعات را حذف کند؛ از دستگاه خود نسخه پشتیبان تهیه کنید.</p>
+  <section class="panel">
+    <div class="list-head" style="margin:0 0 8px"><h2>گزارش فعالیت‌ها</h2><button class="secondary" id="toggleLog">نمایش گزارش</button></div>
+    <div id="log" class="hidden"></div>
+  </section>
+  <footer>حساب کتاب · ذخیره‌سازی محلی و آفلاین</footer>
+</main>
+<div class="modal-back" id="modal">
+ <div class="modal">
+  <h3>آیا این قرض تسویه شد؟</h3>
+  <p>با انتخاب یکی از گزینه‌ها، کارت کمرنگ و در فهرست حذف‌شده‌ها نگهداری می‌شود. بعداً امکان بازگردانی وجود دارد.</p>
+  <div class="modal-actions">
+   <button class="yes" id="settled">آره، تسویه شد</button>
+   <button class="no" id="notSettled">نه، تسویه نشد</button>
+  </div>
+  <button class="secondary" id="closeModal" style="width:100%;margin-top:9px">انصراف</button>
+ </div>
+</div>
+<script>
+(()=> {
+const KEY='hesab-ketab-v1';
+let data=load(), kind='gave', editing=null, pending=null;
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{entries:[],logs:[]}}catch(e){return{entries:[],logs:[]}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data))}
+function jalaliNow(){return new Intl.DateTimeFormat('fa-IR-u-nu-latn',{calendar:'persian',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date())}
+function log(action,entry){data.logs.unshift({action,kind:entry?.kind||kind,amount:entry?.amount||'',person:entry?.person||'',date:jalaliNow()});data.logs=data.logs.slice(0,250);persist()}
+function digitsOnly(s){return s.replace(/[^0-9]/g,'')}
+function formatNumber(s){let n=digitsOnly(s);return n?Number(n).toLocaleString('en-US'):''}
+$('amount').addEventListener('input',e=>{let pos=e.target.selectionStart,old=e.target.value;e.target.value=formatNumber(old);e.target.setSelectionRange(e.target.value.length,e.target.value.length)});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.kind;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('listTitle').textContent=kind==='gave'?'قرض‌هایی که دادم':'قرض‌هایی که گرفتم';render()}));
+$('entryForm').addEventListener('submit',e=>{
+ e.preventDefault();let amount=digitsOnly($('amount').value);if(!amount||Number(amount)<=0){alert('مبلغ معتبر وارد کنید.');return}
+ let person=$('person').value.trim(),note=$('note').value.trim();
+ if(editing){let x=data.entries.find(a=>a.id===editing);if(!x)return;x.amount=amount;x.person=person;x.note=note;log('ویرایش قرض',x)}
+ else{let x={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),kind,amount,person,note,date:jalaliNow(),deleted:false,status:'wait'};data.entries.push(x);log('ثبت قرض',x)}
+ persist();resetForm();render();
+});
+function resetForm(){editing=null;$('entryForm').reset();$('saveBtn').textContent='ثبت قرض';$('cancelEdit').classList.add('hidden')}
+$('cancelEdit').onclick=resetForm;
+function edit(id){let x=data.entries.find(a=>a.id===id);if(!x)return;editing=id;kind=x.kind;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===kind));$('listTitle').textContent=kind==='gave'?'قرض‌هایی که دادم':'قرض‌هایی که گرفتم';$('amount').value=formatNumber(x.amount);$('person').value=x.person;$('note').value=x.note;$('saveBtn').textContent='ذخیره تغییرات';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function removeAsk(id){pending=id;$('modal').style.display='flex'}
+function settle(status){let x=data.entries.find(a=>a.id===pending);if(x){x.deleted=true;x.status=status;log(status==='paid'?'حذف ظاهری؛ تسویه شد':'حذف ظاهری؛ تسویه نشد',x);persist();render()}pending=null;$('modal').style.display='none'}
+$('settled').onclick=()=>settle('paid');$('notSettled').onclick=()=>settle('unpaid');$('closeModal').onclick=()=>{$('modal').style.display='none';pending=null};
+function restore(id){let x=data.entries.find(a=>a.id===id);if(x){x.deleted=false;log('بازگردانی قرض',x);persist();render()}}
+function statusText(x){if(x.deleted&&x.status==='paid')return['تسویه‌شده','paid'];if(x.deleted&&x.status==='unpaid')return['تسویه‌نشده','unpaid'];return['در انتظار','wait']}
+function render(){
+ let list=data.entries.filter(x=>x.kind===kind).sort((a,b)=>a.date.localeCompare(b.date));$('count').textContent=list.length+' مورد';
+ $('entries').innerHTML='';
+ if(!list.length){$('entries').innerHTML='<div class="panel empty">هنوز موردی ثبت نشده است.</div>';return}
+ list.forEach(x=>{
+  let [st,cls]=statusText(x),el=document.createElement('article');el.className='entry'+(x.deleted?' deleted':'');
+  let top=document.createElement('div');top.className='entry-top';
+  let left=document.createElement('div');let amount=document.createElement('div');amount.className='amount';amount.textContent=Number(x.amount).toLocaleString('en-US')+' تومان';left.append(amount);
+  if(x.person){let p=document.createElement('div');p.className='person';p.textContent=x.person;left.append(p)}
+  let badge=document.createElement('span');badge.className='status '+cls;badge.textContent=x.deleted?'حذف‌شده · '+st:st;top.append(left,badge);el.append(top);
+  let meta=document.createElement('div');meta.className='meta';meta.textContent='تاریخ ثبت: '+x.date+(x.note?' · '+x.note:'');el.append(meta);
+  let actions=document.createElement('div');actions.className='actions';
+  if(x.deleted){let r=document.createElement('button');r.className='restore';r.textContent='بازگردانی';r.onclick=()=>restore(x.id);actions.append(r)}
+  else{let e=document.createElement('button');e.textContent='ویرایش';e.onclick=()=>edit(x.id);let d=document.createElement('button');d.className='remove';d.textContent='حذف';d.onclick=()=>removeAsk(x.id);actions.append(e,d)}
+  el.append(actions);$('entries').append(el);
+ });
+}
+$('toggleLog').onclick=()=>{$('log').classList.toggle('hidden');$('toggleLog').textContent=$('log').classList.contains('hidden')?'نمایش گزارش':'بستن گزارش';renderLog()};
+function renderLog(){$('log').innerHTML='';if(!data.logs.length){$('log').textContent='هنوز فعالیتی ثبت نشده است.';return}data.logs.forEach(x=>{let d=document.createElement('div');d.className='log-item';d.textContent=x.date+' — '+x.action+' — '+(x.kind==='gave'?'قرض دادم':'قرض گرفتم')+(x.amount?' — '+Number(x.amount).toLocaleString('en-US')+' تومان':'')+(x.person?' — '+x.person:'');$('log').append(d)})}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body></html>
